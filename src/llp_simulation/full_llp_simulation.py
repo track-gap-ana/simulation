@@ -168,9 +168,13 @@ def configure_tray(tray, params, stats, logger):
                     SampleEfficiency=params['sampleefficiency'],
                     GeneratedEfficiency=params['generatedefficiency'],
                     RunID=params['runid'],
-                    KeepMCHits=not params['procnum'] % mcprescale,#params['mcprescale'],
-                    KeepPropagatedMCTree=not params['procnum'] % mcprescale,#params['mcprescale'],
-                    KeepMCPulses=not params['procnum'] % mcprescale)#params['mcprescale'])
+                    # KeepMCHits=not params['procnum'] % mcprescale,#params['mcprescale'],
+                    # KeepPropagatedMCTree=not params['procnum'] % mcprescale,#params['mcprescale'],
+                    # KeepMCPulses=not params['procnum'] % mcprescale, #params['mcprescale']
+                    KeepMCHits=params['keep_mc_hits'],#params['mcprescale'],
+                    KeepPropagatedMCTree=params['keep_mc_tree'],#params['mcprescale'],
+                    KeepMCPulses=params['keep_mc_pulses'],, #params['mcprescale'])
+    )
 
 
     if params['enablehistogram'] and params['histogramfilename']:

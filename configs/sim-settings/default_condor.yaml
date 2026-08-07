@@ -61,6 +61,9 @@ tempdir: null
 mctype: corsika_weighted
 uselineartree: false
 mcprescale: 1
+keep_mc_tree: true
+keep_mc_pulses: false
+keep_mc_hits: false
 icetop: false
 notinice: false
 genie: false
