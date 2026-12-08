@@ -1,6 +1,7 @@
 # condor exe dirs
 scripts/condor/condor_exe_dirs/
 scripts/condor/grid/condor_exe_dirs/
+scripts/condor/split/condor_exe_dirs/
 
 
 *.pth

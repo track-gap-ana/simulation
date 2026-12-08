@@ -23,6 +23,9 @@ parser.add_argument('--clusterid', dest="clusterid", type=int, required=True, he
 parser.add_argument('--current-date', dest="current-date", type=str, required=True, help='Current date.')
 parser.add_argument('--datadir', dest="datadir", type=str, default="/data/user/axelpo/LLP-data/", help='Data directory')
 parser.add_argument('--runid', dest="runid", type=int, required=True, help='Run ID.')
+parser.add_argument('--muon-only', dest="muon-only", action="store_true",
+                    help='Only generate + propagate muons (CPU). Photon propagation and detector '
+                         'simulation are then run separately, see scripts/condor/split/.')
 
 args = vars(parser.parse_args()) # dict
 
@@ -41,6 +44,10 @@ custom_config["seed"]    = args["seed"]
 custom_config["nproc"]   = args["nproc"]
 custom_config["procnum"] = args["procnum"]
 custom_config["runid"]   = args["runid"]
+if args["muon-only"]:
+    # stage 1 of split chain: no photons, no GPU. Regardless of what the config says.
+    custom_config["propagatephotons"] = False
+    custom_config["usegpus"]          = False
 
 # variables for naming
 model      = custom_config["LLP-model"]

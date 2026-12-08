@@ -1,0 +1,32 @@
+executable = job.sh
+
+arguments = <pythonscript> \
+ --config-file <simconfigfile> \
+ --default-config-file <defaultsimconfigfile> \
+ --nevents <nevents> \
+ --seed $(ClusterId) \
+ --nproc <njobs> \
+ --procnum $(ProcId) \
+ --clusterid $(ClusterId) \
+ --current-date <currentdate> \
+ --runid $$([<datasetid>*100000+$(ProcId)]) \
+ --datadir <datadir> \
+ --muon-only \
+
+log = <logscratchdir>muon.log.$(ClusterId).$(ProcId)
+output = <outputdir>muon.out.$(ClusterId).$(ProcId)
+error = <errordir>muon.err.$(ClusterId).$(ProcId)
+notification = never
+
+# line removed by the submit script if the job flavour is set to ""
++JobFlavour = "<jobflavour>"
+
++FileSystemDomain = "foo"
+transfer_input_files = <pythonscript>
+
+request_cpus = <ncpus>
+request_memory = <memory>
+request_disk = <disk>
+request_gpus = 0
+
+queue <njobs>

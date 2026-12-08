@@ -1,0 +1,26 @@
+executable = job.sh
+
+# one job per stage-1 sim_settings.yaml listed in <configlist>
+arguments = <pythonscript> \
+ --config $(configfile) \
+ --seed $(ClusterId) \
+ --nproc <njobs> \
+ --procnum $(ProcId) \
+
+log = <logscratchdir>photon.log.$(ClusterId).$(ProcId)
+output = <outputdir>photon.out.$(ClusterId).$(ProcId)
+error = <errordir>photon.err.$(ClusterId).$(ProcId)
+notification = never
+
+# line removed by the submit script if the job flavour is set to ""
++JobFlavour = "<jobflavour>"
+
++FileSystemDomain = "foo"
+transfer_input_files = <pythonscript>
+
+request_cpus = <ncpus>
+request_memory = <memory>
+request_disk = <disk>
+request_gpus = 1
+
+queue configfile from <configlist>
