@@ -1,0 +1,35 @@
+LLP-model: HeavyNeutralLepton
+mass: 5000 # in MeV
+eps: 1.0e-3
+bias: 5.0e+9
+
+model: Hoerandel5_atmod12_SIBYLL
+gamma: 1.0
+offset: 700.0
+emin: 200.0
+emax: 25000.0
+nevents: -1
+
+# same as 23031 (2024 filtering of 22803)
+# gcdfile: /cvmfs/icecube.opensciencegrid.org/data/GCD/GeoCalibDetectorStatus_2024.Run139834.T00S1.Pass2_V0.i3.zst
+
+# same as 22803
+gcdfile: /cvmfs/icecube.opensciencegrid.org/data/GCD/GeoCalibDetectorStatus_2020.Run134142.Pass2_V0.i3.gz
+
+# same as 22803
+icemodel: spice_ftp-v3
+holeiceparametrization: /cvmfs/icecube.opensciencegrid.org/users/ice3simusr/simulation/ANGSENS/angsens_unified_ftp/as.0
+
+# different tables path than default
+config_SM: /data/user/axelpo/track-gap-ana/simulation/configs/PROPOSAL/config_SM_HNL.json
+
+propagatephotons: true
+usegpus: true
+usegslrng: true
+
+only_one_LLP: true
+OnlySaveLLPEvents: true
+both_prod_decay_inside: true
+min_LLP_length: 0.0
+entry_margin: 0.0 # for good LLP check. min. depth in detector for prod?
+exit_margin: 0.0 # for good LLP check. min. for decay

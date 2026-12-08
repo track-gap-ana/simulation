@@ -10,7 +10,7 @@ from icecube import icetray, dataio
 parser = argparse.ArgumentParser(description='Check for corrupt files in the simulation set.')
 parser.add_argument('-f', '--folder', type=str, help='Path to the folder containing the simulations')
 parser.add_argument('--remove-bad', dest="remove_bad", action='store_true', default=False, help='Remove bad files?')
-parser.add_argument('-g', '--glob-string', type=str, dest="glob_string", default = '*/*.i3.gz', help='What to search for in the folder.')
+parser.add_argument('-g', '--glob-string', type=str, dest="glob_string", default = '*/*.i3.*', help='What to search for in the folder.')
 
 args = parser.parse_args()
 
@@ -52,7 +52,7 @@ for i, file in enumerate(filelist):
 
 # write bad files to a textfile
 print("Bad files:", badfiles)
-if args.glob_string != '*/*.i3.gz':
+if args.glob_string != '*/*.i3.*':
     print("NOT DEFAULT GLOB STRING! DONT DELETE STUFF CUS YOU MIGHT DELTE WHIOLE FOLDER")
     exit()
 if args.remove_bad:

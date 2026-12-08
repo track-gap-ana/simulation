@@ -1,0 +1,24 @@
+LLP-model: DarkLeptonicScalar
+mass: 110 # in MeV
+eps: 1.0e-5
+bias: 5.0e+7
+
+model: Hoerandel5_atmod12_SIBYLL
+gamma: 2.0
+offset: 700.0
+emin: 200.0
+emax: 25000.0
+nevents: -1 # will be overwritten
+gcdfile: /data/user/axelpo/LLP-at-IceCube/dark-leptonic-scalar-simulation/resources/GeoCalibDetectorStatus_2021.Run135903.T00S1.Pass2_V1b_Snow211115.i3.gz
+
+propagatephotons: true
+usegpus: true
+usegslrng: true
+
+only_one_LLP: true
+OnlySaveLLPEvents: true
+both_prod_decay_inside: true
+min_LLP_length: 50.0
+entry_margin: 200.0 # for good LLP check. min. depth in detector for prod?
+exit_margin: 200.0 # for good LLP check. min. for decay
+

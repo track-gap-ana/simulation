@@ -173,7 +173,7 @@ def configure_tray(tray, params, stats, logger):
                     # KeepMCPulses=not params['procnum'] % mcprescale, #params['mcprescale']
                     KeepMCHits=params['keep_mc_hits'],#params['mcprescale'],
                     KeepPropagatedMCTree=params['keep_mc_tree'],#params['mcprescale'],
-                    KeepMCPulses=params['keep_mc_pulses'],, #params['mcprescale'])
+                    KeepMCPulses=params['keep_mc_pulses'], #params['mcprescale'])
     )
 
 

@@ -1,0 +1,3 @@
+mass: 110 # in MeV
+eps: 3.0e-5
+bias: 1.0e+7

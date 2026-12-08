@@ -60,7 +60,7 @@ simsetdir = "{}.mass-{}.eps-{}.nevents-{}_ene_{}_{}_gap_{}_{}.{}/".format(
 )
 parentdirectory = datadir + simsetdir
 custom_config["parentdir"] = parentdirectory
-custom_config["dirname"] = "LLPSimulation." + str(args["clusterid"]) + "." + str(args["procnum"]) + "/"
+custom_config["dirname"] = "LLPSimulation." + str(args["clusterid"]) + "." + str(args["procnum"]).zfill(6) + "/"
 
 # add paths, create LLP proposal config, etc.
 params = llp_simulation.utils.process_config_dict(custom_config, default_config)

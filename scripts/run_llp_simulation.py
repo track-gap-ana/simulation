@@ -24,8 +24,10 @@ params = llp_simulation.utils.create_config_dict_from_path(args["custom-config"]
 llp_simulation.utils.dump_config_dict(params)
 
 # suppress warnings from PROPOSAL LLP integration
-icetray.set_log_level(icetray.I3LogLevel.LOG_NOTICE)
-icetray.set_log_level_for_unit("PROPOSAL", icetray.I3LogLevel.LOG_ERROR)
+# icetray.set_log_level(icetray.I3LogLevel.LOG_NOTICE)
+# icetray.set_log_level(icetray.I3LogLevel.LOG_INFO)
+# icetray.set_log_level(icetray.I3LogLevel.LOG_TRACE)
+# icetray.set_log_level_for_unit("PROPOSAL", icetray.I3LogLevel.LOG_ERROR)
 
 # Execute Tray
 summary = RunI3Tray(params, llp_simulation.full_llp_simulation.configure_tray, "LLPSimulation",
@@ -35,4 +37,5 @@ summary = RunI3Tray(params, llp_simulation.full_llp_simulation.configure_tray, "
                     seed=params['seed'],
                     nstreams=params['nproc'],
                     streamnum=params['procnum'],
-                    usegslrng=params['usegslrng'])
+                    usegslrng=params['usegslrng']
+                    )

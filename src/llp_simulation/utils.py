@@ -125,7 +125,7 @@ def add_default_output_name(params):
     # default filename
     params["outputfile"] = "LLPSimulation."+params["LLP-model"]+\
         ".mass-"+str(params["mass"])+".eps-" + str(params["eps"]) +\
-            ".bias-"+str(params["bias"])+".nevents-"+str(params["nevents"])+".i3.gz"
+            ".bias-"+str(params["bias"])+".nevents-"+str(params["nevents"])+".i3.zst"
     return params
 
 def bias_recommender(xsec, desired_mean_free_path):
