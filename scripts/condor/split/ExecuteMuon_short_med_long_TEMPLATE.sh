@@ -38,6 +38,10 @@ declare -A DATASETID=(
 # tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
 JOBFLAVOUR="tomorrow"
 MEMORY=4GB
+
+# pre-build PROPOSAL tables on the submit node before submitting, so jobs don't race to
+# write them (true/false). Turn off if the tables were already built elsewhere.
+BUILD_TABLES=true
 # =======================================================
 
 source ./split_common.sh
@@ -45,6 +49,10 @@ source ./split_common.sh
 sets=("$@"); [ ${#sets[@]} -eq 0 ] && sets=(short med long)
 for s in "${sets[@]}"; do
     [ -n "${SIMCONFIGFILE[$s]}" ] || { echo "unknown set '$s' (short, med, long)"; exit 1; }
+done
+# build all tables first, so a failure stops before anything is submitted
+for s in "${sets[@]}"; do
+    build_proposal_tables "${SIMCONFIGFILE[$s]}" "$DEFAULTSIMCONFIGFILE"
 done
 for s in "${sets[@]}"; do
     submit_muon_stage "${SIMCONFIGFILE[$s]}" "$DEFAULTSIMCONFIGFILE" "$DATADIR" \

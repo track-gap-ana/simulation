@@ -19,11 +19,13 @@ done
 : "${MEMORY:=4GB}"
 : "${DISK:=2GB}"
 : "${JOBFLAVOUR=}"          # "" = no +JobFlavour line (cluster default)
+: "${BUILD_TABLES:=true}"     # muon scripts: pre-build PROPOSAL tables before submitting
 
 # ---------------- framework files ----------------
 SPLITDIR="${REPODIR}scripts/condor/split/"
 MUON_PYTHONSCRIPT="${REPODIR}scripts/condor/llp_sim_job.py"
 PHOTON_PYTHONSCRIPT="${SPLITDIR}photon_detector_job.py"
+TABLES_PYTHONSCRIPT="${SPLITDIR}build_proposal_tables.py"
 MUON_SUBTEMPLATE="${SPLITDIR}templates/MuonSimLLP_template.sub"
 PHOTON_SUBTEMPLATE="${SPLITDIR}templates/PhotonDetectorLLP_template.sub"
 JOBFILETEMPLATE="${REPODIR}scripts/condor/templates/job_template.sh"
@@ -42,6 +44,25 @@ _jobflavour_sed() { # <flavour> -> sed args: fill placeholder, or drop the line 
 
 _yaml_value() { # <yamlfile> <key>   (flat keys written by yaml.dump, one per line)
     sed -n "s#^$2: *##p" "$1" | head -1
+}
+
+# build_proposal_tables <simconfig> <defaultconfig>
+#   Builds (or just reads, if they exist) the PROPOSAL tables for this config on the submit
+#   node, in the same icetray env + venv as the jobs, so the condor jobs never race to write
+#   them. Fails (and stops the Execute script, set -e) if PROPOSAL can't build/read the
+#   tables, e.g. because a killed job left a truncated table file behind.
+build_proposal_tables() {
+    [ "$BUILD_TABLES" = true ] || return 0
+    echo "[tables] building/checking PROPOSAL tables for $(basename "$1") ..."
+    (
+        eval "$(/cvmfs/icecube.opensciencegrid.org/py3-v4.3.0/setup.sh)"
+        "$ICETRAYENV" bash -c 'source "$0" && python "$1" --config-file "$2" --default-config-file "$3"' \
+            "$VENV" "$TABLES_PYTHONSCRIPT" "$1" "$2"
+    ) || {
+        echo "[tables] FAILED for $1, nothing submitted." \
+             "A truncated table file in path_to_tables? Check the log above." >&2
+        return 1
+    }
 }
 
 # submit_muon_stage <simconfig> <defaultconfig> <datadir> <datasetid> <njobs> <nevents> <tag>

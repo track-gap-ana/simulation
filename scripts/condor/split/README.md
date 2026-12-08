@@ -26,7 +26,8 @@ photon stage `Detector_LLPSimulation.*.i3.gz`, `detector_summary.json`,
 
 ## Usage
 
-Stage 1, muon (copy a template, edit its `EDIT ME` block, run it):
+Stage 1, muon (copy a template, edit its `EDIT ME` block, run it; it first pre-builds the
+PROPOSAL tables, see below):
 
 ```bash
 ./ExecuteMuon_uniform_decay_XXX.sh
@@ -43,6 +44,42 @@ Stage 2, photon, once **all** muon jobs are done:
 
 Both submit one GPU cluster per dataset folder (so one per grid point), with one GPU job
 per muon job. Muon jobs without an output file (failed) are skipped and listed.
+
+## PROPOSAL tables are pre-built before submitting
+
+PROPOSAL stores interpolation tables in the shared `path_to_tables` of the PROPOSAL config
+(`configs/PROPOSAL/config_SM.json`). The LLP tables are keyed on a hash that includes the LLP
+model, mass and epsilon, so **every new (model, mass, eps) needs new tables**. If a whole
+cluster starts without them, one job starts writing the table file and the others find it
+half-written and read it anyway (PROPOSAL only guards against an *empty* file). Those jobs
+crash while building the LLP propagator with
+
+```
+IndexError: vector::_M_range_check: __n (which is 0) >= this->size() (which is 0)
+```
+
+and only the job that wrote the file survives.
+
+To avoid this, the muon scripts first run `build_proposal_tables.py` once per config on the
+submit node (same icetray env + venv as the jobs), and only then `condor_submit`. It creates
+the same `config_LLP.json` the jobs will create and builds the propagators, so the tables
+exist before any job starts. If the tables already exist it just reads them (seconds).
+Short/med/long and grid build all tables first and submit afterwards, so a failure submits
+nothing.
+
+* Building new LLP tables can take a while, so a grid of new mass/eps points keeps the
+  submit node busy. If that is not OK, set `BUILD_TABLES=false` in the muon script and run
+  the builder on an interactive machine first, with the same env and venv:
+  ```bash
+  eval $(/cvmfs/icecube.opensciencegrid.org/py3-v4.3.0/setup.sh)
+  /data/user/axelpo/i3/icetray-axel/build/env-shell.sh
+  source /data/user/axelpo/track-gap-ana/simulation/.venv/bin/activate
+  python build_proposal_tables.py --config-file <simconfig> --default-config-file <defaultconfig>
+  ```
+* If the builder fails with the error above, a truncated table file is already in
+  `path_to_tables` (e.g. from a job that got killed while writing). Delete the newest
+  `*.txt` table files written around that time and run again.
+* The photon stage does not use PROPOSAL and needs nothing here.
 
 ## Notes
 

@@ -25,10 +25,18 @@ GRIDDIR=${GRIDTOPDIR}grid/
 # tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
 JOBFLAVOUR="tomorrow"
 MEMORY=4GB
+
+# pre-build PROPOSAL tables on the submit node before submitting, so jobs don't race to
+# write them (true/false). Turn off if the tables were already built elsewhere.
+BUILD_TABLES=true
 # =======================================================
 
 source ./split_common.sh
 
+# build all tables first, so a failure stops before anything is submitted
+for file in "$GRIDDIR"*.yaml; do
+    build_proposal_tables "$file" "$DEFAULTSIMCONFIGFILE"
+done
 for file in "$GRIDDIR"*.yaml; do
     submit_muon_stage "$file" "$DEFAULTSIMCONFIGFILE" "$GRIDDATADIR" \
                       "$DATASETID" "$NJOBS" "$NEVENTS" "$(basename "$file" .yaml)"
