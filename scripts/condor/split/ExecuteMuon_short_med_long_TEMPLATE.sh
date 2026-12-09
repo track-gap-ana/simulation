@@ -37,7 +37,7 @@ declare -A DATASETID=(
 # condor job flavour (max wall time per job): espresso, microcentury, longlunch, workday,
 # tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
 JOBFLAVOUR="tomorrow"
-MEMORY=4GB
+MEMORY=8GB
 
 # pre-build PROPOSAL tables on the submit node before submitting, so jobs don't race to
 # write them (true/false). Turn off if the tables were already built elsewhere.

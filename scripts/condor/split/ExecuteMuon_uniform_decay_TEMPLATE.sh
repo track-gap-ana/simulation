@@ -7,9 +7,9 @@ set -e
 cd "$(dirname "$0")"
 
 # ======================= EDIT ME =======================
-NJOBS=2000
-NEVENTS=1000
-DATASETID=130
+NJOBS=50
+NEVENTS=10000
+DATASETID=135
 
 # dataset goes directly in here as <model>.mass-..._<date>.<clusterid>/
 DATADIR=/data/ana/BSM/LongLivedParticles/simulation/LongLivedParticles/
@@ -25,12 +25,19 @@ DEFAULTSIMCONFIGFILE=${REPODIR}configs/sim-settings/default_condor.yaml
 
 # condor job flavour (max wall time per job): espresso, microcentury, longlunch, workday,
 # tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
-JOBFLAVOUR="tomorrow"
-MEMORY=4GB
+# espresso     = 20 minutes
+# microcentury = 1 hour
+# longlunch    = 2 hours
+# workday      = 8 hours
+# tomorrow     = 1 day
+# testmatch    = 3 days
+# nextweek     = 1 week
+JOBFLAVOUR="workday"
+MEMORY=8GB
 
 # pre-build PROPOSAL tables on the submit node before submitting, so jobs don't race to
 # write them (true/false). Turn off if the tables were already built elsewhere.
-BUILD_TABLES=true
+BUILD_TABLES=false
 # =======================================================
 
 source ./split_common.sh

@@ -7,11 +7,11 @@ set -e
 cd "$(dirname "$0")"
 
 # ======================= EDIT ME =======================
-NJOBS=500
-NEVENTS=1000
+NJOBS=10
+NEVENTS=100
 DATASETID=221
 
-GRIDDATADIR=/data/ana/BSM/LongLivedParticles/simulation/LongLivedParticles/grid/grid_nov26_500000_events_50m_mingap_100m_margins/
+GRIDDATADIR=/data/ana/BSM/LongLivedParticles/simulation/LongLivedParticles/grid/grid_dec26_50_events_50m_mingap_100m_margins_test_split/
 
 REPODIR=/data/user/axelpo/track-gap-ana/simulation/
 VENV=${REPODIR}.venv/bin/activate
@@ -23,12 +23,12 @@ GRIDDIR=${GRIDTOPDIR}grid/
 
 # condor job flavour (max wall time per job): espresso, microcentury, longlunch, workday,
 # tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
-JOBFLAVOUR="tomorrow"
-MEMORY=4GB
+JOBFLAVOUR="espresso"
+MEMORY=8GB
 
 # pre-build PROPOSAL tables on the submit node before submitting, so jobs don't race to
 # write them (true/false). Turn off if the tables were already built elsewhere.
-BUILD_TABLES=true
+BUILD_TABLES=false
 # =======================================================
 
 source ./split_common.sh

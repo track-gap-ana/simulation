@@ -13,7 +13,7 @@ ICETRAYENV=/data/user/axelpo/i3/icetray-axel/build/env-shell.sh
 
 # condor job flavour (max wall time per job): espresso, microcentury, longlunch, workday,
 # tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
-JOBFLAVOUR="longlunch"
+JOBFLAVOUR="espresso"
 MEMORY=8GB
 # =======================================================
 
