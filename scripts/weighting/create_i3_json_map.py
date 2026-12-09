@@ -44,6 +44,16 @@ if params["basefolder"][-1] != "/":
 # get all i3 files
 inputfiles = glob.glob(params["infolder"] + "*.i3*")
 
+# map procnum -> summary.json, from job dirs named LLPSimulation.<cluster>.<procnum>/
+# procnum is zero-padded in newer sets (000005) and not in older ones (5), int() handles both
+summary_by_jobid = {}
+for summary in glob.glob(params["basefolder"] + "*/summary.json"):
+    jobdir = os.path.basename(os.path.dirname(summary))
+    try:
+        summary_by_jobid.setdefault(int(jobdir.split(".")[-1]), []).append(summary)
+    except ValueError:
+        continue # not a job dir
+
 # create dict
 i3_json_dict = {}
 
@@ -59,10 +69,11 @@ for filename in inputfiles:
     f.close()
     
     # get summary file for a runid
+    # runid = datasetid*100000 + procnum
     runid = str(header.run_id)
-    jobid = int(runid[-4:])
+    jobid = header.run_id % 100000
 
-    json_file = glob.glob(params["basefolder"] + "*." + str(jobid) + "/summary.json")
+    json_file = summary_by_jobid.get(jobid, [])
 
     print("Filename and json file")
     print(runid)
