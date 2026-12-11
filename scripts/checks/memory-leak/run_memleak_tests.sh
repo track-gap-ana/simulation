@@ -23,9 +23,10 @@ VENV=${REPODIR}.venv/bin/activate
 ICETRAYENV=/data/user/axelpo/i3/icetray-axel/build/env-shell.sh
 
 GRIDTOPDIR=${REPODIR}configs/sim-settings/grid/grid_26_11_26/
-DEFAULTSIMCONFIGFILE=${GRIDTOPDIR}default_grid_50m_mingap_100m_margins.yaml
+# the two configs can also be set from outside, see run_memleak_tests_good_point.sh
+: "${DEFAULTSIMCONFIGFILE:=${GRIDTOPDIR}default_grid_50m_mingap_100m_margins.yaml}"
 # cluster 38123146 in the dec26 grid (tau = 1e-5 s), all 10 jobs failed
-SIMCONFIGFILE=${GRIDTOPDIR}grid/mass_0.107_eps_2.32e-07_bias_9.26e+10.yaml
+: "${SIMCONFIGFILE:=${GRIDTOPDIR}grid/mass_0.107_eps_2.32e-07_bias_9.26e+10.yaml}"
 
 : "${NMUONS:=1000000}"   # muons per variant. The leak is ~1-2 KB/muon, so use many.
 : "${EVERY:=50000}"      # print the memory every this many muons
