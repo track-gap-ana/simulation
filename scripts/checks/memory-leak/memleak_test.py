@@ -117,7 +117,7 @@ tray.AddSegment(GenerateCosmicRayMuons, "muongun",
                 inner_cylinder_length=params["length_dc"], inner_cylinder_radius=params["radius_dc"],
                 inner_cylinder_x=params["x_dc"], inner_cylinder_y=params["y_dc"], inner_cylinder_z=params["z_dc"],
                 use_inner_cylinder=params["deepcore"])
-tray.AddModule(Monitor, "monitor", Streams=[icetray.I3Frame.DAQ])
+tray.AddModule(Monitor, "monitor")
 
 if args.propagator == "wrapper":
     tray.AddSegment(PropagateMuonsLLP, "propagator",
