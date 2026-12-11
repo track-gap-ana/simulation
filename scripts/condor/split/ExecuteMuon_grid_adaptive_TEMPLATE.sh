@@ -1,19 +1,18 @@
 #!/bin/bash
-# TEMPLATE, stage 1 (CPU): muon generation + propagation for a (mass, eps) grid, where each
-# grid point gets its own number of jobs and events per job, based on how fast it was in an
-# earlier run of the same grid. Use this instead of ExecuteMuon_grid_TEMPLATE.sh when some
-# lifetimes are so slow that a fixed NEVENTS per job runs into the 48h limit.
+# TEMPLATE, stage 1 (CPU): muon generation + propagation for a (mass, eps) grid, like
+# ExecuteMuon_grid_TEMPLATE.sh, but slow ("risky") grid points get smaller jobs, so they
+# stay under the 48h limit. Every grid point gets NEVENTS_TOTAL events in total.
 #
 # Rules, per grid point:
 #   1. speed: s/event from the earlier run REFGRIDDATADIR
 #        = wall time of its finished jobs (LOGDIR/muon.log.<cluster>.<proc>)
 #          / events they saved ("nevents" in llp_counter.json)
-#   2. how many events in total:
-#        NEVENTS_TOTAL        normally
-#        NEVENTS_TOTAL_RISKY  if slower than RISKY_S_PER_EVENT ("risky")
-#        skipped              if the earlier run has no finished job for it
-#   3. events per job = as many as fit in TARGET_HOURS (never more than the total)
-#      jobs           = total / events per job, rounded up
+#   2. events per job:
+#        NEVENTS_PER_JOB        normally
+#        NEVENTS_PER_JOB_RISKY  if a job of NEVENTS_PER_JOB would take longer than
+#                               MAX_JOB_HOURS at that speed ("risky")
+#        skipped                if the earlier run has no finished job for this point
+#   3. jobs = NEVENTS_TOTAL / events per job, rounded up
 #
 # Standalone: does not use split_common.sh. Run with DRY_RUN=true first to see the plan.
 # When ALL jobs are done, run the photon stage on the grid folder:
@@ -22,14 +21,13 @@ set -e
 cd "$(dirname "$0")"
 
 # ======================= EDIT ME =======================
-NEVENTS_TOTAL=10000        # events per grid point
-NEVENTS_TOTAL_RISKY=1000   # events per grid point for risky (slow) grid points
-RISKY_S_PER_EVENT=25       # slower than this many s per saved event = risky. Pick it from
-                           # the s/event column of the timing table. In the dec26 test grid
-                           # all tau <= 3.2e-7 were < 18 s/event, tau >= 5.6e-7 were > 30.
-TARGET_HOURS=24            # planned wall time per job. Keep well under the 48h limit, the
-                           # speed varies between jobs.
-DRY_RUN=true               # true: only print the plan, submit nothing
+NEVENTS_TOTAL=100000          # events per grid point, spread over its jobs
+NEVENTS_PER_JOB=10000         # events per job, normal grid points
+NEVENTS_PER_JOB_RISKY=1000    # events per job, risky (slow) grid points
+MAX_JOB_HOURS=36              # a grid point is risky if NEVENTS_PER_JOB events would take
+                              # longer than this. Keep below the 48h limit, the speed
+                              # varies between jobs.
+DRY_RUN=true                  # true: only print the plan, submit nothing
 
 DATASETID=222
 
@@ -69,11 +67,11 @@ EXEBASE="${SPLITDIR}condor_exe_dirs/"
 
 # ---------------- plan: one line "<config> <njobs> <nevents> <note>" per grid config ----------------
 PLAN=$(python3 - "$GRIDDIR" "$REFGRIDDATADIR" "$LOGDIR" \
-       "$NEVENTS_TOTAL" "$NEVENTS_TOTAL_RISKY" "$RISKY_S_PER_EVENT" "$TARGET_HOURS" <<'PY'
+       "$NEVENTS_TOTAL" "$NEVENTS_PER_JOB" "$NEVENTS_PER_JOB_RISKY" "$MAX_JOB_HOURS" <<'PY'
 import glob, json, math, os, re, sys
 from datetime import datetime
 griddir, refdir, logdir = sys.argv[1:4]
-total, total_risky, risky_spe, target_h = int(sys.argv[4]), int(sys.argv[5]), float(sys.argv[6]), float(sys.argv[7])
+total, per_job, per_job_risky, max_h = int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6]), float(sys.argv[7])
 
 def walltime_h(log):
     """ hours from the last 'executing' (001) to terminated/evicted/held/aborted (005/004/012/009) """
@@ -128,12 +126,13 @@ for cfg in sorted(glob.glob(os.path.join(griddir, "*.yaml"))):
     if spe is None:
         print(cfg, 0, 0, "SKIP:", "no finished job in reference run" if cl else "not in reference grid")
         continue
-    risky = spe > risky_spe
-    n = total_risky if risky else total
-    nev = max(1, min(n, int(target_h * 3600 / spe)))
-    njobs = math.ceil(n / nev)
-    print(cfg, njobs, nev, "{}{:.0f} s/event in {}, ~{:.1f} h/job".format(
-          "RISKY: " if risky else "", spe, cl, nev * spe / 3600))
+    risky = per_job * spe / 3600 > max_h
+    nev = min(total, per_job_risky if risky else per_job)
+    njobs = math.ceil(total / nev)
+    h = nev * spe / 3600
+    print(cfg, njobs, nev, "{}{:.1f} s/event in {}, ~{:.1f} h/job{}".format(
+          "RISKY: " if risky else "", spe, cl, h,
+          "  WARNING: still over MAX_JOB_HOURS" if h > max_h else ""))
 PY
 )
 

@@ -36,12 +36,12 @@ PROPOSAL tables, see below):
 ./ExecuteMuon_grid_adaptive_XXX.sh         # grid, njobs/nevents per point from an earlier run
 ```
 
-`ExecuteMuon_grid_adaptive_TEMPLATE.sh` is standalone (no `split_common.sh`). It takes the
-seconds per saved event of each grid point from an earlier run of the same grid (wall time
-from `muon.log.<cluster>.<proc>`, saved events from `llp_counter.json`). Each point gets
-`NEVENTS_TOTAL` events, or `NEVENTS_TOTAL_RISKY` if it was slower than `RISKY_S_PER_EVENT`;
-points with no finished job in the earlier run are skipped. Events per job are as many as fit
-in `TARGET_HOURS`. Run it with `DRY_RUN=true` (the default) first to see the plan.
+`ExecuteMuon_grid_adaptive_TEMPLATE.sh` is standalone (no `split_common.sh`). Every grid
+point gets `NEVENTS_TOTAL` events, split into jobs of `NEVENTS_PER_JOB` events, or of
+`NEVENTS_PER_JOB_RISKY` for slow ("risky") points, where a normal job would take longer than
+`MAX_JOB_HOURS`. The speed comes from an earlier run of the same grid (wall time from
+`muon.log.<cluster>.<proc>`, saved events from `llp_counter.json`); points with no finished
+job there are skipped. Run it with `DRY_RUN=true` (the default) first to see the plan.
 
 Stage 2, photon, once **all** muon jobs are done:
 
