@@ -32,7 +32,7 @@ tl;dr: rescale muongun generators by tot_mu_generated / tot_mu_init then weight 
 
 LLP simulation uses muongun to generate single muons. We don't know in advance how many muons
 need to be generated before we reach our desired number of good LLP events.
-We therefore pass "infinite" nevents (tot_mu_init, 1e8 in our case) to initialize muongun in simulation.
+We therefore pass "infinite" nevents (tot_mu_init, 1e12 in our case, 1e8 in sets made before Dec 2026) to initialize muongun in simulation.
 We then terminate the simulation once we reach desired number of events, 
 leaving us with some number tot_mu_generated which is how many muons we ACTUALLY generated.
 

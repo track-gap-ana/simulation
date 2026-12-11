@@ -60,14 +60,14 @@ def configure_tray(tray, params, stats, logger):
     ### MUONS WITH MUONGUN ###
     if params['natural_rate']:
         tray.AddSegment(GenerateNaturalRateMuons, "muongun",
-                        NumEvents=1e8,
+                        NumEvents=1e12, # cap on generated muons, MuonGun stops after this many. Cancels in the weighting.
                         mctree_name="I3MCTree_preMuonProp",
                         flux_model="GaisserH4a_atmod12_SIBYLL")
     else:
         # Configure tray segment that actually does stuff.
         tray.AddSegment(GenerateCosmicRayMuons, "muongun",
                         mctree_name="I3MCTree_preMuonProp",
-                        num_events=1e8,
+                        num_events=1e12, # cap on generated muons, MuonGun stops after this many. Cancels in the weighting.
                         flux_model=params['model'],
                         gamma_index=params['gamma'],
                         energy_offset=params['offset'],
