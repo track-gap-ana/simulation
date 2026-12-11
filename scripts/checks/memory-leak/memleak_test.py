@@ -8,7 +8,8 @@ Switch one thing off at a time to see which part leaks:
   --propagator wrapper : our python I3PropagatorServicePROPOSAL_LLP + LLPInfo + LLPEventCounter (as in the jobs)
   --propagator plain   : the C++ I3PropagatorServicePROPOSAL with config_LLP directly, no python in the loop
   --only-loss-inside true/false : override "only_loss_inside_detector" in config_SM (cluster config has false)
-  use a custom config with bias: -1 to switch off LLP production
+  --no-llp : switch off LLP production with llp_enable = false. Not with bias: -1, the bias is part of
+             the PROPOSAL table file names, so that would first build a whole new set of tables
 
 Run on an interactive node in the same env as the jobs, e.g.
   python memleak_test.py --config-file <grid point>.yaml --default-config-file <default>.yaml --propagator wrapper
@@ -32,6 +33,7 @@ parser.add_argument("--config-file", required=True)
 parser.add_argument("--default-config-file", required=True)
 parser.add_argument("--propagator", choices=["wrapper", "plain"], default="wrapper")
 parser.add_argument("--only-loss-inside", choices=["asis", "true", "false"], default="asis")
+parser.add_argument("--no-llp", action="store_true")
 parser.add_argument("--nmuons", type=int, default=50000)
 parser.add_argument("--every", type=int, default=2000)
 parser.add_argument("--seed", type=int, default=1)
@@ -62,9 +64,15 @@ if args.only_loss_inside != "asis":
 params["parentdir"] = tmp + "/"
 params["dirname"] = ""
 params = llp_simulation.utils.process_config_dict(params)
+if args.no_llp:
+    with open(params["config_LLP"]) as f: # the copy that process_config_dict wrote in tmp
+        llp = json.load(f)
+    llp["global"]["llp_enable"] = False
+    with open(params["config_LLP"], "w") as f:
+        json.dump(llp, f)
 
-print("propagator {}, only_loss_inside {}, model {} mass {} eps {} bias {}, E {}-{} GeV".format(
-    args.propagator, args.only_loss_inside, params["LLP-model"], params["mass"], params["eps"],
+print("propagator {}, only_loss_inside {}, no_llp {}, model {} mass {} eps {} bias {}, E {}-{} GeV".format(
+    args.propagator, args.only_loss_inside, args.no_llp, params["LLP-model"], params["mass"], params["eps"],
     params["bias"], params["emin"], params["emax"]), flush=True)
 
 icetray.set_log_level(icetray.I3LogLevel.LOG_NOTICE)

@@ -4,7 +4,7 @@
 #   1_wrapper      as in the condor jobs: our python propagator wrapper, config_SM.json as is
 #   2_plain        the C++ PROPOSAL propagator directly, no python wrapper or LLPEventCounter
 #   3_loss_inside  as 1, but only_loss_inside_detector = true (much smaller I3MCTrees)
-#   4_no_llp       as 1, but bias = -1 (no LLP production)
+#   4_no_llp       as 1, but llp_enable = false (no LLP production)
 #
 # How to read the KB/muon in the summary at the end:
 #   2 much lower than 1    -> the leak is in the python wrapper / LLPEventCounter
@@ -41,31 +41,26 @@ for f in "$VENV" "$ICETRAYENV" "$DEFAULTSIMCONFIGFILE" "$SIMCONFIGFILE" "$TESTSC
 done
 mkdir -p "$OUTDIR" || exit 1
 
-# same grid point without LLP production
-NOLLPCONFIGFILE=${OUTDIR}no_llp.yaml
-sed 's#^bias:.*#bias: -1.0#' "$SIMCONFIGFILE" > "$NOLLPCONFIGFILE"
-grep -q '^bias: -1.0$' "$NOLLPCONFIGFILE" || { echo "ERROR: no bias in $SIMCONFIGFILE" >&2; exit 1; }
-
 eval "$(/cvmfs/icecube.opensciencegrid.org/py3-v4.3.0/setup.sh)"
 
 NAMES=()
 FAILED=" "
-run_variant() { # <name> <simconfig> [memleak_test.py options]
-    local name=$1 config=$2
-    shift 2
+run_variant() { # <name> [memleak_test.py options]
+    local name=$1
+    shift
     NAMES+=("$name")
     echo
     echo "===== $name ($(date +%H:%M:%S)) ====="
     "$ICETRAYENV" bash -c 'source "$0" && exec python "$@"' "$VENV" "$TESTSCRIPT" \
-        --config-file "$config" --default-config-file "$DEFAULTSIMCONFIGFILE" \
+        --config-file "$SIMCONFIGFILE" --default-config-file "$DEFAULTSIMCONFIGFILE" \
         --nmuons "$NMUONS" --every "$EVERY" "$@" 2>&1 | tee "${OUTDIR}${name}.txt" \
         || { echo "FAILED: $name, see ${OUTDIR}${name}.txt"; FAILED+="$name "; }
 }
 
-run_variant 1_wrapper     "$SIMCONFIGFILE"   --propagator wrapper
-run_variant 2_plain       "$SIMCONFIGFILE"   --propagator plain
-run_variant 3_loss_inside "$SIMCONFIGFILE"   --propagator wrapper --only-loss-inside true
-run_variant 4_no_llp      "$NOLLPCONFIGFILE" --propagator wrapper
+run_variant 1_wrapper     --propagator wrapper
+run_variant 2_plain       --propagator plain
+run_variant 3_loss_inside --propagator wrapper --only-loss-inside true
+run_variant 4_no_llp      --propagator wrapper --no-llp
 
 # growth over the second half of each run, so memory filled during start-up doesn't count
 {
