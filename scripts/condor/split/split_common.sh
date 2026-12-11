@@ -92,8 +92,8 @@ submit_muon_stage() {
 # submit_photon_dataset <datasetdir>
 #   Run once ALL muon jobs of the dataset are done. <datasetdir> is one
 #   <model>.mass-..._<date>.<clusterid>/ folder. Submits ONE GPU cluster with one job per
-#   LLPSimulation.<cluster>.<proc>/ job dir in it. Muon jobs without an output file (failed)
-#   are skipped and listed.
+#   LLPSimulation.<cluster>.<proc>/ job dir in it. Muon jobs without summary.json (failed,
+#   killed or still running) are skipped and listed.
 submit_photon_dataset() {
     local dataset=${1%/}
     if [ ! -d "$dataset" ]; then
@@ -105,21 +105,24 @@ submit_photon_dataset() {
     mkdir -p "$exedir"
     local list="${exedir}/configs.txt"
     : > "$list"
-    local cfg out n=0 n_missing=0
+    local cfg out summary n=0 n_missing=0
 
     # depth 2 = <dataset>/LLPSimulation.*/sim_settings.yaml only, so passing a parent folder
     # (e.g. all of LongLivedParticles/) by mistake finds nothing instead of everything
     while IFS= read -r cfg; do
+        # summary.json is only written when the muon job finished successfully. A killed or
+        # still-running job can leave a partial output file, so the output alone is not enough.
+        summary=$(_yaml_value "$cfg" summaryfile)
         out=$(_yaml_value "$cfg" outputfile)
-        if [ ! -s "$out" ]; then
-            echo "[photon]   skipping, no muon output: $(basename "$(dirname "$cfg")")"
+        if [ ! -f "$summary" ] || [ ! -s "$out" ]; then
+            echo "[photon]   skipping, muon job not finished: $(basename "$(dirname "$cfg")")"
             n_missing=$((n_missing+1)); continue
         fi
         echo "$cfg" >> "$list"
         n=$((n+1))
     done < <(find "$dataset" -mindepth 2 -maxdepth 2 -name sim_settings.yaml | sort)
 
-    echo "[photon] $name: $n jobs, $n_missing skipped (no muon output)"
+    echo "[photon] $name: $n jobs, $n_missing skipped (muon job not finished)"
     if [ "$n" -eq 0 ]; then
         echo "[photon]   nothing to submit (is this a <model>.mass-...<cluster>/ dataset dir?)" >&2
         rm -r "$exedir"; return 1

@@ -43,7 +43,8 @@ Stage 2, photon, once **all** muon jobs are done:
 ```
 
 Both submit one GPU cluster per dataset folder (so one per grid point), with one GPU job
-per muon job. Muon jobs without an output file (failed) are skipped and listed.
+per muon job. Muon jobs without `summary.json` (failed, killed or still running) are skipped
+and listed.
 
 ## PROPOSAL tables are pre-built before submitting
 
