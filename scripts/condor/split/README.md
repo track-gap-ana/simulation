@@ -83,7 +83,7 @@ nothing.
 
 ## Notes
 
-* Every Execute script sets its own `REPODIR`, `VENV`, `ICETRAYENV`, `JOBFLAVOUR` and `MEMORY`.
+* Every Execute script sets its own `REPODIR`, `VENV`, `ICETRAYENV` and `MEMORY`.
   Log dirs and the remaining defaults are in `split_common.sh`.
 * `propagatephotons`/`usegpus` in the physics config are ignored: the muon stage forces them
   off, the photon stage on. No separate `_NO_PHOTON` configs needed. The photon stage reads

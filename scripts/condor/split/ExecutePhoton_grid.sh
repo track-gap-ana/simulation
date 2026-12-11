@@ -11,9 +11,6 @@ REPODIR=/data/user/axelpo/track-gap-ana/simulation/
 VENV=${REPODIR}.venv/bin/activate
 ICETRAYENV=/data/user/axelpo/i3/icetray-axel/build/env-shell.sh
 
-# condor job flavour (max wall time per job): espresso, microcentury, longlunch, workday,
-# tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
-JOBFLAVOUR="longlunch"
 MEMORY=8GB
 # =======================================================
 

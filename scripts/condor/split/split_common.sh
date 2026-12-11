@@ -18,7 +18,6 @@ done
 : "${NCPUS:=1}"
 : "${MEMORY:=4GB}"
 : "${DISK:=2GB}"
-: "${JOBFLAVOUR=}"          # "" = no +JobFlavour line (cluster default)
 : "${BUILD_TABLES:=true}"     # muon scripts: pre-build PROPOSAL tables before submitting
 
 # ---------------- framework files ----------------
@@ -36,10 +35,6 @@ _make_jobsh() { # <exedir>
         -e 's#<venv>#'"$VENV"'#g' \
         "$JOBFILETEMPLATE" > "$1/job.sh"
     chmod +x "$1/job.sh"
-}
-
-_jobflavour_sed() { # <flavour> -> sed args: fill placeholder, or drop the line if empty
-    if [ -n "$1" ]; then echo "s#<jobflavour>#$1#g"; else echo "/<jobflavour>/d"; fi
 }
 
 _yaml_value() { # <yamlfile> <key>   (flat keys written by yaml.dump, one per line)
@@ -87,11 +82,10 @@ submit_muon_stage() {
         -e 's#<nevents>#'"$nevents"'#g' \
         -e 's#<datasetid>#'"$datasetid"'#g' \
         -e 's#<datadir>#'"$datadir"'#g' \
-        -e "$(_jobflavour_sed "$JOBFLAVOUR")" \
         "$MUON_SUBTEMPLATE" > "$exedir/condor.submit"
     _make_jobsh "$exedir"
 
-    echo "[muon] submitting $njobs x $nevents events, config $(basename "$simconfig"), flavour '${JOBFLAVOUR}'"
+    echo "[muon] submitting $njobs x $nevents events, config $(basename "$simconfig")"
     (cd "$exedir" && condor_submit condor.submit)
 }
 
@@ -125,7 +119,7 @@ submit_photon_dataset() {
         n=$((n+1))
     done < <(find "$dataset" -mindepth 2 -maxdepth 2 -name sim_settings.yaml | sort)
 
-    echo "[photon] $name: $n jobs, $n_missing skipped (no muon output), flavour '${JOBFLAVOUR}'"
+    echo "[photon] $name: $n jobs, $n_missing skipped (no muon output)"
     if [ "$n" -eq 0 ]; then
         echo "[photon]   nothing to submit (is this a <model>.mass-...<cluster>/ dataset dir?)" >&2
         rm -r "$exedir"; return 1
@@ -140,7 +134,6 @@ submit_photon_dataset() {
         -e 's#<memory>#'"$MEMORY"'#g' \
         -e 's#<disk>#'"$DISK"'#g' \
         -e 's#<njobs>#'"$n"'#g' \
-        -e "$(_jobflavour_sed "$JOBFLAVOUR")" \
         "$PHOTON_SUBTEMPLATE" > "$exedir/condor.submit"
     _make_jobsh "$exedir"
     (cd "$exedir" && condor_submit condor.submit)

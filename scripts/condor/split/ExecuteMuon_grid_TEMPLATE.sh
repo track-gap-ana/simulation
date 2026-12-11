@@ -21,9 +21,6 @@ GRIDTOPDIR=${REPODIR}configs/sim-settings/grid/grid_26_11_26/
 DEFAULTSIMCONFIGFILE=${GRIDTOPDIR}default_grid_50m_mingap_100m_margins.yaml
 GRIDDIR=${GRIDTOPDIR}grid/
 
-# condor job flavour (max wall time per job): espresso, microcentury, longlunch, workday,
-# tomorrow, testmatch, nextweek. "" = don't set one (cluster default).
-JOBFLAVOUR="espresso"
 MEMORY=8GB
 
 # pre-build PROPOSAL tables on the submit node before submitting, so jobs don't race to

@@ -12,9 +12,6 @@ output = <outputdir>photon.out.$(ClusterId).$(ProcId)
 error = <errordir>photon.err.$(ClusterId).$(ProcId)
 notification = never
 
-# line removed by the submit script if the job flavour is set to ""
-+JobFlavour = "<jobflavour>"
-
 +FileSystemDomain = "foo"
 transfer_input_files = <pythonscript>
 
