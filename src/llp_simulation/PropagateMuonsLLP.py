@@ -261,6 +261,10 @@ class LLPEventCounter(icetray.I3Module):
         self.dirpath = ""
         self.AddParameter("dirpath", "Path for directory", self.dirpath)
         
+        # plot production points
+        self.plot_production_points = False
+        self.AddParameter("plot_production_points", "Plot production points?", self.plot_production_points)
+        
     def Configure(self):
         self.only_save_LLP          = self.GetParameter("only_save_LLP")
         self.only_one_LLP           = self.GetParameter("only_one_LLP")
@@ -272,6 +276,7 @@ class LLPEventCounter(icetray.I3Module):
         self.exit_margin            = self.GetParameter("exit_margin") # how deep inside the detector the LLP decay point must be
         self.both_prod_decay_inside = self.GetParameter("both_prod_decay_inside")
         self.dirpath                = self.GetParameter("dirpath")
+        self.plot_production_points = self.GetParameter("plot_production_points") # for debug
 
         # use cylinder for detector volume if no gcd file
         if self.gcdFile != "":
@@ -281,9 +286,12 @@ class LLPEventCounter(icetray.I3Module):
             
         self.tot_mu_propagated = 0
         self.llp_counter = {}
-        self.xarr = []
-        self.yarr = []
-        self.zarr = []
+        
+        # for debug
+        if self.plot_production_points:
+            self.xarr = []
+            self.yarr = []
+            self.zarr = []
 
     def DAQ(self, frame):
         """ only save frames that have one and only one good LLP event """
@@ -303,9 +311,6 @@ class LLPEventCounter(icetray.I3Module):
         if self.only_save_LLP:
             if n_llp < 1:
                 return False
-            self.xarr.append(frame["LLPInfo"]["prod_x"])
-            self.yarr.append(frame["LLPInfo"]["prod_y"])
-            self.zarr.append(frame["LLPInfo"]["prod_z"])
             if self.only_one_LLP:
                 if n_llp == 1 and self.CheckProductionDecayPoint(frame):
                     self.event_count += 1
@@ -314,6 +319,10 @@ class LLPEventCounter(icetray.I3Module):
             else:
                 # checking good LLP makes no sense for N > 1
                 self.event_count += 1
+            if self.plot_production_points:
+                self.xarr.append(frame["LLPInfo"]["prod_x"])
+                self.yarr.append(frame["LLPInfo"]["prod_y"])
+                self.zarr.append(frame["LLPInfo"]["prod_z"])
         else:
             self.event_count += 1
         
@@ -376,13 +385,15 @@ class LLPEventCounter(icetray.I3Module):
             self.llp_counter["nevents"] = self.event_count
             self.llp_counter["total"] = self.tot_mu_propagated
             json.dump(self.llp_counter, file)
-        
-        # import matplotlib.pyplot as plt
-        # plt.figure()
-        # plt.hist(self.zarr, bins=100)
-        # plt.savefig(self.dirpath + "zarr.png")
-        
-        # plotProductionPoints(self.xarr, self.yarr, self.zarr, path = self.dirpath + "prod_decay_points.png")
+
+        # for debug        
+        if self.plot_production_points:
+            import matplotlib.pyplot as plt
+            plt.figure()
+            plt.hist(self.zarr, bins=100)
+            plt.savefig(self.dirpath + "zarr.png")
+            
+            plotProductionPoints(self.xarr, self.yarr, self.zarr, path = self.dirpath + "prod_decay_points.png")
         return
     
 def plotProductionPoints(x,y,z, path = None):
