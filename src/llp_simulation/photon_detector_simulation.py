@@ -57,6 +57,14 @@ def configure_tray(tray, params, stats, logger):
 
     tray.AddModule("I3Reader", FilenameList=[params['gcdfile'], params['inputfile']])
 
+    # Only used when resimulating files that already went through photons + detector
+    # (scripts/condor/resimulate-photon-detector/): keep old keys under a new name, drop the
+    # old photon/detector output so the modules below can write it again.
+    if params.get('rename_keys'):
+        tray.AddModule("Rename", "rename_old_keys", Keys=params['rename_keys'])
+    if params.get('delete_keys'):
+        tray.AddModule("Delete", "delete_old_keys", Keys=params['delete_keys'])
+
     if params["propagatephotons"]:
         if params["use-clsim"]:
             ### PHOTONS WITH CLSIM ###

@@ -1,0 +1,129 @@
+""" Rerun photon propagation (GPU) + detector simulation on a file from the OLD, unsplit chain,
+i.e. a file that already went through photons + detector. See README.md for the caveats.
+
+Reads the sim_settings.yaml that the old llp_sim_job.py dumped next to its output, removes the
+old photon/detector output from the frames (keeping the original I3EventHeader and TimeShift
+under *_orig), and runs llp_simulation.photon_detector_simulation on it with optional new
+settings (e.g. efficiency, icemodel) from --custom-config.
+
+For split datasets (muon-only stage-1 files) use ../split/ExecutePhoton.sh instead.
+"""
+import argparse
+import inspect
+import os
+
+import yaml
+
+import icecube
+from icecube import icetray
+from icecube.simprod.util.simprodtray import RunI3Tray
+
+import llp_simulation
+import llp_simulation.utils
+import llp_simulation.photon_detector_simulation
+
+# old photon/detector output. Delete ignores keys that are not in the frame.
+DELETE_KEYS = [
+    "I3MCPESeriesMap", "I3MCPESeriesMapWithoutNoise", "I3MCPESeriesMapParticleIDMap",
+    "I3MCPulseSeriesMap", "I3MCPulseSeriesMapParticleIDMap", "I3MCPulseSeriesMapPrimaryIDMap",
+    "I3MCTreePEcounts", "I3Triggers", "I3TriggerHierarchy", "InIceRawData", "IceTopRawData",
+    "BeaconLaunches", "MCTimeIncEventID", "MCPMTResponseMap",
+]
+# [old, new, ...]. The trigger sim writes a new I3EventHeader (event IDs renumbered from 0)
+# and the time shifter a new TimeShift (fails if one exists). Total shift = TimeShift_orig + TimeShift.
+RENAME_KEYS = ["I3EventHeader", "I3EventHeader_orig", "TimeShift", "TimeShift_orig"]
+
+parser = argparse.ArgumentParser(description='Resimulate photons + detector on old full-chain LLP files')
+parser.add_argument('--config', type=str, required=True,
+                    help='sim_settings.yaml dumped by the old (full chain) job')
+parser.add_argument('--default-config', type=str, required=True,
+                    help='Fills keys the old config lacks, e.g. configs/sim-settings/default_condor.yaml')
+parser.add_argument('--custom-config', type=str, default=None,
+                    help='Optional yaml with new settings, overrides the old config (e.g. efficiency: 0.9)')
+parser.add_argument('--outdir', type=str, default=None,
+                    help='Output directory (default: directory of --config)')
+parser.add_argument('--prefix', type=str, default="Resim_",
+                    help='Prefix for output file names')
+parser.add_argument('--seed', type=int, required=True, help='RNG seed (use the condor ClusterId)')
+parser.add_argument('--nproc', type=int, required=True, help='Number of jobs in the cluster (RNG stream count)')
+parser.add_argument('--procnum', type=int, required=True, help='Job number in the cluster (RNG stream number)')
+args = parser.parse_args()
+
+with open(args.default_config) as file:
+    params = yaml.safe_load(file)
+with open(args.config) as file:
+    old = yaml.safe_load(file)
+missing = sorted(k for k in params if k not in old)
+params.update(old)
+# Configs from before keep_mc_* existed (commit 374e634) used this rule for all three. Use it
+# again so the rerun keeps the same MC objects as the old file (unless --custom-config says otherwise).
+mcprescale = old['nproc'] + 1 if old['mcprescale'] == 0 else old['mcprescale']
+for key in ['keep_mc_hits', 'keep_mc_pulses', 'keep_mc_tree']:
+    if key not in old:
+        params[key] = not old['procnum'] % mcprescale
+        missing.remove(key)
+        print(key, "not in old config, old rule (procnum % mcprescale) gives", params[key])
+if args.custom_config:
+    with open(args.custom_config) as file:
+        custom = yaml.safe_load(file) or {}
+    params.update(custom)
+    params['resim_custom_config'] = custom
+print("keys missing in old config, taken from default:", missing)
+
+# input: the old file next to the config (works for copied datasets), else the original path
+configdir = os.path.dirname(os.path.abspath(args.config))
+inputfile = os.path.join(configdir, os.path.basename(old['outputfile']))
+if not os.path.isfile(inputfile):
+    inputfile = old['outputfile']
+if not os.path.isfile(inputfile):
+    raise FileNotFoundError("Old output not found: " + inputfile)
+
+outdir = os.path.abspath(args.outdir) if args.outdir else configdir
+os.makedirs(outdir, exist_ok=True)
+def out(name):
+    return os.path.join(outdir, args.prefix + name)
+
+# keep old bookkeeping for reference
+params['orig_seed']       = old['seed']
+params['orig_nproc']      = old['nproc']
+params['orig_procnum']    = old['procnum']
+params['orig_outputfile'] = old['outputfile']
+
+# fresh random stream: reusing the old seed/stream would redraw the numbers MuonGun/PROPOSAL used.
+# runid is kept (identifies the file).
+params['seed']    = args.seed
+params['nproc']   = args.nproc
+params['procnum'] = args.procnum
+
+params['propagatephotons'] = True
+params['usegpus']          = True
+params['delete_keys']      = DELETE_KEYS
+params['rename_keys']      = RENAME_KEYS
+
+params['inputfile']         = inputfile
+params['outputfile']        = out(os.path.basename(inputfile))
+params['summaryfile']       = out("summary.json")
+params['histogramfilename'] = out("histogram.pkl")
+
+print("input ", params['inputfile'])
+print("output", params['outputfile'])
+
+llp_simulation.utils.dump_config_dict(params, outputdir=outdir + "/",
+                                      outputname=args.prefix + "sim_settings.yaml")
+
+icetray.set_log_level(icetray.I3LogLevel.LOG_NOTICE)
+
+# newer simprod RunI3Tray has no nstreams/usegslrng (always MT random service), older needs them
+tray_kwargs = dict(seed=params['seed'], streamnum=params['procnum'])
+tray_args = inspect.signature(RunI3Tray).parameters
+if 'nstreams' in tray_args:
+    tray_kwargs['nstreams'] = params['nproc']
+if 'usegslrng' in tray_args:
+    tray_kwargs['usegslrng'] = params['usegslrng']
+
+summary = RunI3Tray(params, llp_simulation.photon_detector_simulation.configure_tray, "LLPSimulation",
+                    summaryfile=params['summaryfile'],
+                    summaryin=icecube.dataclasses.I3MapStringDouble(),
+                    outputfile=params['outputfile'],
+                    **tray_kwargs,
+                    )
