@@ -36,14 +36,14 @@ if [ $# -eq 0 ]; then
 fi
 CUSTOMARG=""
 if [ -n "$CUSTOMCONFIG" ]; then
-    CUSTOMCONFIG=$(realpath "$CUSTOMCONFIG")
+    CUSTOMCONFIG=$(realpath -s "$CUSTOMCONFIG")
     CUSTOMARG="--custom-config $CUSTOMCONFIG"
 fi
 
 _yaml_value() { sed -n "s#^$2: *##p" "$1" | head -1; }
 
 for dataset in "$@"; do
-    dataset=$(realpath "$dataset")
+    dataset=$(realpath -s "$dataset")
     name=$(basename "$dataset")
     exedir="${EXEBASE}resim-$(date +%Y%m%d-%H%M%S)-$$-${name}"
     mkdir -p "$exedir"
