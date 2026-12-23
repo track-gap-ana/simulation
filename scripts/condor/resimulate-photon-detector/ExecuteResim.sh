@@ -16,9 +16,9 @@ CUSTOMCONFIG=""       # optional yaml with new settings, e.g. efficiency: 0.9. E
 PREFIX=Resim_         # output name prefix, change it per variation
 OUTBASE=""            # empty = write next to the old files
 
-MEMORY=8GB
+MEMORY=2GB
 NCPUS=1
-DISK=2GB
+DISK=1GB
 LOGSCRATCHDIR=/scratch/axelpo/
 OUTPUTDIR=/data/user/axelpo/condor-logs/output/
 ERRORDIR=/data/user/axelpo/condor-logs/error/
