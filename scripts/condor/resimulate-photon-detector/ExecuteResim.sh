@@ -40,35 +40,45 @@ if [ -n "$CUSTOMCONFIG" ]; then
     CUSTOMARG="--custom-config $CUSTOMCONFIG"
 fi
 
-_yaml_value() { sed -n "s#^$2: *##p" "$1" | head -1; }
-
 for dataset in "$@"; do
     dataset=$(realpath -s "$dataset")
     name=$(basename "$dataset")
     exedir="${EXEBASE}resim-$(date +%Y%m%d-%H%M%S)-$$-${name}"
     mkdir -p "$exedir"
-    list="$exedir/configs.txt"; : > "$list"
-    n=0; n_skip=0
+    list="$exedir/configs.txt"
+    exec 3> "$list"   # open once: appending line by line is slow on /data/user
+    n=0; n_skip=0; n_seen=0
 
+    # Pure bash inside the loop (no dirname/basename/sed): a dataset has ~1000s of job dirs
+    # and every extra process or file access costs time on the network filesystems.
     while IFS= read -r cfg; do
-        jobdir=$(dirname "$cfg")
-        if [ "$(_yaml_value "$cfg" propagatephotons)" != "true" ]; then
-            echo "[resim]   skipping, muon-only (split) job, use ../split/ExecutePhoton.sh: $(basename "$jobdir")"
-            n_skip=$((n_skip+1)); continue
-        fi
-        orig=$(_yaml_value "$cfg" outputfile)
-        if [ ! -s "$jobdir/$(basename "$orig")" ] && [ ! -s "$orig" ]; then
-            echo "[resim]   skipping, no old output file: $(basename "$jobdir")"
-            n_skip=$((n_skip+1)); continue
-        fi
+        n_seen=$((n_seen+1))
+        if (( n_seen % 200 == 0 )); then echo "[resim]   ... $n_seen job dirs checked"; fi
+        jobdir=${cfg%/*}
         outdir=$jobdir
         [ -n "$OUTBASE" ] && outdir="${OUTBASE%/}/$name/${jobdir#$dataset/}"
         if [ -f "$outdir/${PREFIX}summary.json" ]; then
             n_skip=$((n_skip+1)); continue   # already done
         fi
-        echo "$cfg, $outdir" >> "$list"
+        pp=""; orig=""
+        while IFS= read -r line; do
+            case $line in
+                propagatephotons:*) pp=${line#propagatephotons:}; pp=${pp# } ;;
+                outputfile:*)       orig=${line#outputfile:};     orig=${orig# } ;;
+            esac
+        done < "$cfg"
+        if [ "$pp" != "true" ]; then
+            echo "[resim]   skipping, muon-only (split) job, use ../split/ExecutePhoton.sh: ${jobdir##*/}"
+            n_skip=$((n_skip+1)); continue
+        fi
+        if [ ! -s "$jobdir/${orig##*/}" ] && [ ! -s "$orig" ]; then
+            echo "[resim]   skipping, no old output file: ${jobdir##*/}"
+            n_skip=$((n_skip+1)); continue
+        fi
+        echo "$cfg, $outdir" >&3
         n=$((n+1))
     done < <(find "$dataset" -mindepth 2 -maxdepth 3 -path '*/LLPSimulation.*/sim_settings.yaml' | sort)
+    exec 3>&-
 
     echo "[resim] $name: $n jobs, $n_skip skipped"
     if [ "$n" -eq 0 ]; then rm -r "$exedir"; continue; fi
