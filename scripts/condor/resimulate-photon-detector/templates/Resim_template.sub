@@ -1,15 +1,13 @@
 executable = job.sh
 
-# one job per (old sim_settings.yaml, output dir) line in <configlist>
+# one job per group_<ProcId>.txt in <groupdir>, each line "<sim_settings.yaml> <outdir> <stream>"
 arguments = <pythonscript> \
- --config $(configfile) \
- --outdir $(outdir) \
+ --joblist <groupdir>group_$(ProcId).txt \
  --default-config <defaultconfig> \
  <customconfigarg> \
  --prefix <prefix> \
  --seed $(ClusterId) \
- --nproc <njobs> \
- --procnum $(ProcId) \
+ --nproc <nfiles> \
 
 log = <logscratchdir>resim.log.$(ClusterId).$(ProcId)
 output = <outputdir>resim.out.$(ClusterId).$(ProcId)
@@ -24,4 +22,4 @@ request_memory = <memory>
 request_disk = <disk>
 request_gpus = 1
 
-queue configfile, outdir from <configlist>
+queue <ngroups>

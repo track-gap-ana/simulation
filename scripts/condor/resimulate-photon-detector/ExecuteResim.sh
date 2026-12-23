@@ -1,5 +1,6 @@
 #!/bin/bash
-# Rerun photons + detector on OLD (unsplit, full chain) datasets. One GPU cluster per dataset.
+# Rerun photons + detector on OLD (unsplit, full chain) datasets. One GPU cluster per dataset,
+# each condor job does FILES_PER_JOB files one after the other.
 #   ./ExecuteResim.sh <datasetdir> [<datasetdir> ...]
 #   datasetdir = <model>.mass-..._<date>.<cluster>/ containing LLPSimulation.<cluster>.<proc>/ job dirs
 # Writes <PREFIX>* files into each job dir, or into OUTBASE/<dataset>/<jobdir>/ if OUTBASE is set.
@@ -15,6 +16,7 @@ ICETRAYENV=/data/user/axelpo/i3/icetray-axel/build/env-shell.sh
 CUSTOMCONFIG=""       # optional yaml with new settings, e.g. efficiency: 0.9. Empty = old settings
 PREFIX=Resim_         # output name prefix, change it per variation
 OUTBASE=""            # empty = write next to the old files
+FILES_PER_JOB=10      # files per condor job, run one after the other
 
 MEMORY=2GB
 NCPUS=1
@@ -75,16 +77,24 @@ for dataset in "$@"; do
             echo "[resim]   skipping, no old output file: ${jobdir##*/}"
             n_skip=$((n_skip+1)); continue
         fi
-        echo "$cfg, $outdir" >&3
+        echo "$cfg $outdir $n" >&3   # $n = RNG stream number of this file
         n=$((n+1))
     done < <(find "$dataset" -mindepth 2 -maxdepth 3 -path '*/LLPSimulation.*/sim_settings.yaml' | sort)
     exec 3>&-
 
-    echo "[resim] $name: $n jobs, $n_skip skipped"
-    if [ "$n" -eq 0 ]; then rm -r "$exedir"; continue; fi
+    if [ "$n" -eq 0 ]; then
+        echo "[resim] $name: nothing to submit, $n_skip skipped"; rm -r "$exedir"; continue
+    fi
+    # split the list into group_<ProcId>.txt, FILES_PER_JOB lines each
+    groupdir="$exedir/groups/"
+    mkdir -p "$groupdir"
+    awk -v per="$FILES_PER_JOB" -v dir="$groupdir" \
+        '{ f = dir "group_" int((NR-1)/per) ".txt"; if (f != prev && prev != "") close(prev); print > f; prev = f }' "$list"
+    ngroups=$(( (n + FILES_PER_JOB - 1) / FILES_PER_JOB ))
+    echo "[resim] $name: $n files in $ngroups jobs, $n_skip skipped"
 
     sed -e 's#<pythonscript>#'"$PYTHONSCRIPT"'#g' \
-        -e 's#<configlist>#'"$list"'#g' \
+        -e 's#<groupdir>#'"$groupdir"'#g' \
         -e 's#<defaultconfig>#'"$DEFAULTCONFIG"'#g' \
         -e 's#<customconfigarg>#'"$CUSTOMARG"'#g' \
         -e 's#<prefix>#'"$PREFIX"'#g' \
@@ -94,7 +104,8 @@ for dataset in "$@"; do
         -e 's#<ncpus>#'"$NCPUS"'#g' \
         -e 's#<memory>#'"$MEMORY"'#g' \
         -e 's#<disk>#'"$DISK"'#g' \
-        -e 's#<njobs>#'"$n"'#g' \
+        -e 's#<nfiles>#'"$n"'#g' \
+        -e 's#<ngroups>#'"$ngroups"'#g' \
         "$SUBTEMPLATE" > "$exedir/condor.submit"
     sed -e 's#<icetrayenv>#'"$ICETRAYENV"'#g' -e 's#<venv>#'"$VENV"'#g' \
         "$JOBFILETEMPLATE" > "$exedir/job.sh"

@@ -11,15 +11,19 @@ For split datasets, don't use this: rerun `../split/ExecutePhoton.sh` on the muo
 ## Usage
 
 Edit the `EDIT ME` block of `ExecuteResim.sh` (`CUSTOMCONFIG` for the new settings, `PREFIX`
-for the output names, `OUTBASE` if you can't write next to the old files), then:
+for the output names, `OUTBASE` if you can't write next to the old files, `FILES_PER_JOB`),
+then:
 
 ```bash
 ./ExecuteResim.sh /data/.../<model>.mass-..._<date>.<cluster>/ [more...]
 ```
 
-One GPU cluster per dataset, one job per `LLPSimulation.<cluster>.<proc>/`. Each job writes
+One GPU cluster per dataset. Each condor job does `FILES_PER_JOB` files
+(`LLPSimulation.<cluster>.<proc>/` dirs) one after the other, each in its own process, with its
+own RNG stream. If one file fails, the job goes on with the rest and exits with an error at the
+end; `resim.out.<cluster>.<proc>` lists the failed files. Each file gets
 `<PREFIX><old file name>`, `<PREFIX>summary.json`, `<PREFIX>histogram.pkl` and
-`<PREFIX>sim_settings.yaml`. Rerunning the script only resubmits jobs without `<PREFIX>summary.json`.
+`<PREFIX>sim_settings.yaml`. Rerunning the script only resubmits files without `<PREFIX>summary.json`.
 
 ## What happens to the frame
 

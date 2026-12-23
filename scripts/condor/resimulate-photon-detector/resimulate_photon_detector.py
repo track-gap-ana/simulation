@@ -11,6 +11,55 @@ For split datasets (muon-only stage-1 files) use ../split/ExecutePhoton.sh inste
 import argparse
 import inspect
 import os
+import subprocess
+import sys
+
+parser = argparse.ArgumentParser(description='Resimulate photons + detector on old full-chain LLP files')
+parser.add_argument('--joblist', type=str, default=None,
+                    help='File with one "<sim_settings.yaml> <outdir> <stream number>" per line. '
+                         'Runs this script once per line, one after the other, each in its own process')
+parser.add_argument('--config', type=str, default=None,
+                    help='sim_settings.yaml dumped by the old (full chain) job')
+parser.add_argument('--default-config', type=str, required=True,
+                    help='Fills keys the old config lacks, e.g. configs/sim-settings/default_condor.yaml')
+parser.add_argument('--custom-config', type=str, default=None,
+                    help='Optional yaml with new settings, overrides the old config (e.g. efficiency: 0.9)')
+parser.add_argument('--outdir', type=str, default=None,
+                    help='Output directory (default: directory of --config)')
+parser.add_argument('--prefix', type=str, default="Resim_",
+                    help='Prefix for output file names')
+parser.add_argument('--seed', type=int, required=True, help='RNG seed (use the condor ClusterId)')
+parser.add_argument('--nproc', type=int, required=True,
+                    help='RNG stream count: number of files in the whole submission')
+parser.add_argument('--procnum', type=int, default=None,
+                    help='RNG stream number of this file (from the job list in --joblist mode)')
+args = parser.parse_args()
+
+if args.joblist:
+    # Several files per condor job. A new process per file, so nothing (GPU state, memory)
+    # carries over from one file to the next, and one crash doesn't take the others with it.
+    with open(args.joblist) as file:
+        entries = [line.split() for line in file if line.strip()]
+    failed = []
+    for i, (config, outdir, stream) in enumerate(entries):
+        cmd = [sys.executable, os.path.abspath(__file__),
+               "--config", config, "--outdir", outdir,
+               "--default-config", args.default_config, "--prefix", args.prefix,
+               "--seed", str(args.seed), "--nproc", str(args.nproc), "--procnum", stream]
+        if args.custom_config:
+            cmd += ["--custom-config", args.custom_config]
+        print("=== file {}/{}: {}".format(i + 1, len(entries), config), flush=True)
+        if subprocess.call(cmd) != 0:
+            print("=== FAILED:", config, flush=True)
+            failed.append(config)
+    print("=== {} of {} files done, {} failed".format(len(entries) - len(failed), len(entries), len(failed)))
+    for config in failed:
+        print("    failed:", config)
+    sys.exit(1 if failed else 0)
+
+if args.config is None or args.procnum is None:
+    parser.error("--config and --procnum are required without --joblist")
+
 
 import yaml
 
@@ -48,21 +97,6 @@ def configure_tray(tray, params, stats, logger):
     llp_simulation.photon_detector_simulation.configure_tray(tray, params, stats, logger)
     tray.AddModule(restore_event_id, "restore_event_id", Streams=[icetray.I3Frame.DAQ])
 
-parser = argparse.ArgumentParser(description='Resimulate photons + detector on old full-chain LLP files')
-parser.add_argument('--config', type=str, required=True,
-                    help='sim_settings.yaml dumped by the old (full chain) job')
-parser.add_argument('--default-config', type=str, required=True,
-                    help='Fills keys the old config lacks, e.g. configs/sim-settings/default_condor.yaml')
-parser.add_argument('--custom-config', type=str, default=None,
-                    help='Optional yaml with new settings, overrides the old config (e.g. efficiency: 0.9)')
-parser.add_argument('--outdir', type=str, default=None,
-                    help='Output directory (default: directory of --config)')
-parser.add_argument('--prefix', type=str, default="Resim_",
-                    help='Prefix for output file names')
-parser.add_argument('--seed', type=int, required=True, help='RNG seed (use the condor ClusterId)')
-parser.add_argument('--nproc', type=int, required=True, help='Number of jobs in the cluster (RNG stream count)')
-parser.add_argument('--procnum', type=int, required=True, help='Job number in the cluster (RNG stream number)')
-args = parser.parse_args()
 
 with open(args.default_config) as file:
     params = yaml.safe_load(file)
