@@ -24,7 +24,7 @@ One GPU cluster per dataset, one job per `LLPSimulation.<cluster>.<proc>/`. Each
 ## What happens to the frame
 
 - The old photon/detector output (MCPEs, MCPulses, triggers, `InIceRawData`, ...) is deleted, then written again.
-- `I3EventHeader` → `I3EventHeader_orig`. The trigger sim writes a new header, with event ID = position in the input file. That equals the old ID when the old IDs run 0, 1, 2, ... (one job per file), but match old and new events with `_orig` to be safe.
+- `I3EventHeader` → `I3EventHeader_orig`. The trigger sim writes a new header and numbers events by their position in the input file. That position means nothing here, because the old file only has the events that triggered in the old simulation. So the old event ID is copied into the new header. It counts muon-level events, which is the same ID a fresh simulation would give.
 - `TimeShift` → `TimeShift_orig`. The time shifter shifts `I3MCTree` and photons by the same amount, so they stay consistent. The tree was already shifted once, so the total shift is `TimeShift_orig + TimeShift`. Objects of types the shifter doesn't know (probably `LLPInfo`) are not shifted.
 - If the old `sim_settings.yaml` has no `keep_mc_tree` / `keep_mc_hits` / `keep_mc_pulses`, they are set by the rule the old code used (`not procnum % mcprescale`, so all `true` for `mcprescale: 1`). The rerun then keeps the same MC objects as the old file. Override them in `CUSTOMCONFIG`, e.g. `keep_mc_hits: false` to save space. Any other missing key comes from `configs/sim-settings/default_condor.yaml`.
 

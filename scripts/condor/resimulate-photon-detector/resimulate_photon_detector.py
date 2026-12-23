@@ -29,9 +29,24 @@ DELETE_KEYS = [
     "I3MCTreePEcounts", "I3Triggers", "I3TriggerHierarchy", "InIceRawData", "IceTopRawData",
     "BeaconLaunches", "MCTimeIncEventID", "MCPMTResponseMap",
 ]
-# [old, new, ...]. The trigger sim writes a new I3EventHeader (event IDs renumbered from 0)
-# and the time shifter a new TimeShift (fails if one exists). Total shift = TimeShift_orig + TimeShift.
+# [old, new, ...]. The trigger sim writes a new I3EventHeader (see restore_event_id) and the
+# time shifter a new TimeShift (fails if one exists). Total shift = TimeShift_orig + TimeShift.
 RENAME_KEYS = ["I3EventHeader", "I3EventHeader_orig", "TimeShift", "TimeShift_orig"]
+
+
+def restore_event_id(frame):
+    """ The trigger sim numbers events by their position in the input file, but the old file only
+    has the events that triggered in the old simulation, so those IDs mean nothing. The old ID
+    counts muon-level events, the same ID a fresh simulation would give. Put it back. """
+    header = frame["I3EventHeader"]
+    header.event_id = frame["I3EventHeader_orig"].event_id
+    del frame["I3EventHeader"]
+    frame["I3EventHeader"] = header
+
+
+def configure_tray(tray, params, stats, logger):
+    llp_simulation.photon_detector_simulation.configure_tray(tray, params, stats, logger)
+    tray.AddModule(restore_event_id, "restore_event_id", Streams=[icetray.I3Frame.DAQ])
 
 parser = argparse.ArgumentParser(description='Resimulate photons + detector on old full-chain LLP files')
 parser.add_argument('--config', type=str, required=True,
@@ -121,7 +136,7 @@ if 'nstreams' in tray_args:
 if 'usegslrng' in tray_args:
     tray_kwargs['usegslrng'] = params['usegslrng']
 
-summary = RunI3Tray(params, llp_simulation.photon_detector_simulation.configure_tray, "LLPSimulation",
+summary = RunI3Tray(params, configure_tray, "LLPSimulation",
                     summaryfile=params['summaryfile'],
                     summaryin=icecube.dataclasses.I3MapStringDouble(),
                     outputfile=params['outputfile'],
